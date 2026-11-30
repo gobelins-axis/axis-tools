@@ -13,7 +13,8 @@ hub page) opens each tool. See `../CLAUDE.md` for the ecosystem and the IPC cont
 ## Layout
 
 - `index.html`: the only page. Keeps the `window.__axis__` shim in `<head>` (the launcher
-  preload checks for it at DOMContentLoaded and may run before the app).
+  preload checks for it at DOMContentLoaded and may run before the app). Favicons in
+  `public/` are copies of axis-launcher-front's `static/` ones.
 - `src/main.js` → `setupAxis({ router })`, then mounts `App.vue`: the 3D background canvas
   (see below) and a `<RouterView>` keyed by path, so every tool mounts fresh.
 - `src/router.js`: `/` = hub, `/tools/<id>/` = each tool (same URLs as the old multi-page
@@ -69,7 +70,7 @@ Switching tools was a full page load in the multi-page version; route changes ar
 | id | Origin | Talks to the launcher with |
 |---|---|---|
 | `calibration` | `axis-launcher-electron/src/calibration` (removed there) | `joystick:raw`, `calibration:get` (invoke), `calibration:apply/save/discard` |
-| `inputs` | the `debugger/` project (gobelins-axis/joystick-debugger) | raw `joystick:move`; keeps its own light dev-tool look (`inputs.css` under `.debugger`, theme `dev`), canvas drawing in `draw.js` |
+| `inputs` | the `debugger/` project (gobelins-axis/joystick-debugger); the menu opens `/tools/inputs/` directly from its alternative controller notification (S), so keep that URL | raw `joystick:move`; keeps its own light dev-tool look (`inputs.css` under `.debugger`, theme `dev`), canvas drawing in `draw.js` |
 | `led` | `axis-launcher-electron/src/led-debug` (removed there); 3D machine from `axis-launcher-front`'s MachineComponent | axis-api LED API only, `led:clear` on unmount / unload |
 | `alternative` | `axis-launcher-electron/src/alternative-debug` (removed there) | `alternative:list` (invoke), `alternative:connected/disconnected/message/raw` |
 
