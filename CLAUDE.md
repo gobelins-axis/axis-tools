@@ -72,7 +72,7 @@ Switching tools was a full page load in the multi-page version; route changes ar
 | `calibration` | `axis-launcher-electron/src/calibration` (removed there) | `joystick:raw`, `calibration:get` (invoke), `calibration:apply/save/discard` |
 | `inputs` | the `debugger/` project (gobelins-axis/joystick-debugger); the menu opens `/tools/inputs/` directly from its alternative controller notification (S), so keep that URL | raw `joystick:move`; keeps its own light dev-tool look (`inputs.css` under `.debugger`, theme `dev`), canvas drawing in `draw.js` |
 | `led` | `axis-launcher-electron/src/led-debug` (removed there); 3D machine from `axis-launcher-front`'s MachineComponent | axis-api LED API only, `led:clear` on unmount / unload |
-| `alternative` | `axis-launcher-electron/src/alternative-debug` (removed there) | `alternative:list` (invoke), `alternative:connected/disconnected/message/raw` |
+| `alternative` | `axis-launcher-electron/src/alternative-debug` (removed there); A sends `message:hello world` to every connected board (`arduino/scripts/AlternativeControllerReceiveMessage` echoes it back), sent lines show with `→` in the log | `alternative:list` (invoke), `alternative:connected/disconnected/message/raw/sent`, `alternative:send` |
 
 The launcher has no tool pages anymore: this site is the only way to reach the tools
 (through the menu, as a game). Calibration logic (steps, thresholds, formulas, IPC) is in

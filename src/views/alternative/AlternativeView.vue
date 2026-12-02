@@ -5,17 +5,30 @@
 // the messages accepted boards send, exactly as the page receives them over
 // IPC (see axis-launcher-electron/src/managers/AlternativeControllerManager.js).
 // Machine only: in a browser the list stays empty.
+//
+// A sends a test command to every connected board (IPC `alternative:send`,
+// what axis-api's AlternativeController.send does): `message:hello world`,
+// echoed back by arduino/scripts/AlternativeControllerReceiveMessage.
+// Lines the launcher writes come back as `alternative:sent` and show in the log.
 
 import { computed, reactive, ref, onBeforeUnmount } from 'vue';
 import AppHeader from '../../components/AppHeader.vue';
 import InputIndicators from '../../components/InputIndicators.vue';
 import { useIpc } from '../../axis/useIpc.js';
+import { useAxisEvents } from '../../axis/useAxisEvents.js';
+import { Axis } from '../../axis/axis.js';
 
 const MAX_LOG_LINES = 40;
 // Rejected boards are silent by definition: poll so their state shows up.
 const REFRESH_MS = 2000;
 
-const { ready, listen } = useIpc();
+// Test commands, per button.
+const COMMANDS = {
+    a: { label: 'Say hello', data: { message: 'hello world' } },
+};
+
+const { ready, listen, send } = useIpc();
+const { on } = useAxisEvents();
 
 const devices = ref([]); // as listed by the launcher
 const lastMessage = reactive({}); // path -> data
@@ -24,7 +37,12 @@ const count = ref(0);
 let logId = 0;
 let refreshTimer = null;
 
-const inputs = [{ key: 'home', label: 'Tools' }];
+const connected = computed(() => devices.value.filter((device) => device.state === 'connected'));
+
+const inputs = computed(() => [
+    ...(connected.value.length ? Object.entries(COMMANDS).map(([key, command]) => ({ key, label: command.label })) : []),
+    { key: 'home', label: 'Tools' },
+]);
 
 const deviceRows = computed(() => devices.value.map((device) => ({
     device,
@@ -38,8 +56,8 @@ function shortPath(path) {
     return path.replace('/dev/cu.', '');
 }
 
-function log(path, line) {
-    logLines.value.push({ id: logId++, path, line });
+function log(path, line, sent = false) {
+    logLines.value.push({ id: logId++, path, line, sent });
     if (logLines.value.length > MAX_LOG_LINES) logLines.value.splice(0, logLines.value.length - MAX_LOG_LINES);
 }
 
@@ -61,6 +79,8 @@ ready((ipcRenderer) => {
         if (!devices.value.some((device) => device.path === path)) refresh();
     });
 
+    listen('alternative:sent', (event, { path, line }) => log(path, line, true));
+
     listen('alternative:message', (event, { slot, data }) => {
         count.value++;
         const device = devices.value.find((item) => item.slot === slot);
@@ -69,6 +89,15 @@ ready((ipcRenderer) => {
 
     refresh();
     refreshTimer = setInterval(refresh, REFRESH_MS);
+});
+
+// One command per connected board, addressed by slot like axis-api does.
+on(Axis, 'keydown', (e) => {
+    const command = COMMANDS[e.key];
+    if (!command) return;
+    connected.value.forEach(({ slot, name }) => {
+        send('alternative:send', { slot, name, data: { ...command.data } });
+    });
 });
 
 onBeforeUnmount(() => clearInterval(refreshTimer));
@@ -81,7 +110,7 @@ onBeforeUnmount(() => clearInterval(refreshTimer));
         <main class="view">
             <div class="heading">
                 <h1 class="title">Alternative controllers</h1>
-                <p class="description">Plug any USB serial board. It is pinged and has three seconds to answer with a ready line; accepted boards get a slot and their messages show up here as a game would receive them.</p>
+                <p class="description">Plug any USB serial board. It is pinged and has three seconds to answer with a ready line; accepted boards get a slot and their messages show up here as a game would receive them. A sends a hello world command to the connected boards.</p>
             </div>
 
             <div class="panels">
@@ -107,7 +136,7 @@ onBeforeUnmount(() => clearInterval(refreshTimer));
                 <section class="panel">
                     <h2 class="panel-title">Raw lines</h2>
                     <div class="log">
-                        <div v-for="entry in logLines" :key="entry.id" class="log-line"><span class="path">{{ shortPath(entry.path) }}</span>{{ entry.line }}</div>
+                        <div v-for="entry in logLines" :key="entry.id" class="log-line" :class="{ 'is-sent': entry.sent }"><span class="path">{{ shortPath(entry.path) }}</span><span class="direction">{{ entry.sent ? '→' : '←' }}</span>{{ entry.line }}</div>
                     </div>
                 </section>
             </div>
@@ -219,4 +248,6 @@ onBeforeUnmount(() => clearInterval(refreshTimer));
    instead of being clipped at the top by the panel. */
 .log-line { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .log-line .path { color: var(--grey); margin-right: 0.8rem; }
+.log-line .direction { color: var(--grey); margin-right: 0.6rem; }
+.log-line.is-sent { color: var(--white); }
 </style>
