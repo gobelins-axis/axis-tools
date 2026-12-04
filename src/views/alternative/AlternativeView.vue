@@ -10,6 +10,8 @@
 // what axis-api's AlternativeController.send does): `message:hello world`,
 // echoed back by arduino/scripts/AlternativeControllerReceiveMessage.
 // Lines the launcher writes come back as `alternative:sent` and show in the log.
+// The baud rate shown is the one the board answered at (the launcher tries
+// several, see BAUD_RATES); older launchers do not send it.
 
 import { computed, reactive, ref, onBeforeUnmount } from 'vue';
 import AppHeader from '../../components/AppHeader.vue';
@@ -46,7 +48,7 @@ const inputs = computed(() => [
 
 const deviceRows = computed(() => devices.value.map((device) => ({
     device,
-    ids: [device.manufacturer, device.vendorId && `${device.vendorId}:${device.productId}`, device.serialNumber && `sn ${device.serialNumber}`]
+    ids: [device.baudRate && `${device.baudRate} baud`, device.manufacturer, device.vendorId && `${device.vendorId}:${device.productId}`, device.serialNumber && `sn ${device.serialNumber}`]
         .filter(Boolean)
         .join(' · '),
     last: lastMessage[device.path] || null,
@@ -110,7 +112,7 @@ onBeforeUnmount(() => clearInterval(refreshTimer));
         <main class="view">
             <div class="heading">
                 <h1 class="title">Alternative controllers</h1>
-                <p class="description">Plug any USB serial board. It is pinged and has three seconds to answer with a ready line; accepted boards get a slot and their messages show up here as a game would receive them. A sends a hello world command to the connected boards.</p>
+                <p class="description">Plug any USB serial board. It is pinged and has three seconds to answer with a ready line, at 115200 baud then 300000; accepted boards get a slot and their messages show up here as a game would receive them. A sends a hello world command to the connected boards.</p>
             </div>
 
             <div class="panels">
